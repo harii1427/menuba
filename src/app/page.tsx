@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, UtensilsCrossed, UserShield, ConciergeBell } from 'lucide-react';
+import { ArrowRight, UtensilsCrossed, ShieldCheck, ConciergeBell } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -71,7 +71,7 @@ export default function Home() {
               <dl className="grid max-w-xl grid-cols-1 gap-x-8 gap-y-16 lg:max-w-none lg:grid-cols-3">
                 <div className="flex flex-col">
                   <dt className="flex items-center gap-x-3 text-base font-semibold leading-7 text-foreground">
-                    <UserShield className="h-5 w-5 flex-none text-primary" aria-hidden="true" />
+                    <ShieldCheck className="h-5 w-5 flex-none text-primary" aria-hidden="true" />
                     Superadmin Control
                   </dt>
                   <dd className="mt-4 flex flex-auto flex-col text-base leading-7 text-foreground/80">
