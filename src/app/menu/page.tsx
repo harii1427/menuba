@@ -1,10 +1,6 @@
+'use client';
 import Image from "next/image";
 import { Suspense } from "react";
-import {
-  getHotelById,
-  getMenuByHotelId,
-  MenuItem,
-} from "@/lib/dummy-data";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,6 +14,26 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Logo from "@/components/logo";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from 'next/link';
+import { useCollection, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
+import { collection, doc, query } from "firebase/firestore";
+
+type FoodItem = {
+  id: string;
+  name:string;
+  description: string;
+  price: number;
+  category: 'Starters' | 'Mains' | 'Desserts' | 'Beverages';
+  imageUrl: string;
+  imageHint: string;
+  videoUrl?: string;
+  hotelId: string;
+};
+
+type Hotel = {
+  name: string;
+  logoUrl: string;
+};
+
 
 function MenuSkeleton() {
   return (
@@ -41,11 +57,27 @@ function MenuSkeleton() {
 }
 
 function MenuContent({ hotelId }: { hotelId: string }) {
-  const menuItems = getMenuByHotelId(hotelId);
-  const hotel = getHotelById(hotelId);
+  const firestore = useFirestore();
 
-  if (!hotel) {
-    return <p>Hotel not found.</p>;
+  const hotelRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return doc(firestore, 'hotels', hotelId);
+  }, [firestore, hotelId]);
+  const { data: hotel } = useDoc<Hotel>(hotelRef);
+
+  const menuItemsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'hotels', hotelId, 'food_items'));
+  }, [firestore, hotelId]);
+  const { data: menuItems, isLoading } = useCollection<FoodItem>(menuItemsQuery);
+
+
+  if (isLoading) {
+    return <MenuSkeleton />;
+  }
+
+  if (!hotel || !menuItems) {
+    return <p>Menu not found.</p>;
   }
 
   const categories = Array.from(new Set(menuItems.map((item) => item.category)));

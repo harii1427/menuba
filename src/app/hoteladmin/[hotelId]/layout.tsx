@@ -1,3 +1,4 @@
+'use client'
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
@@ -32,16 +33,26 @@ import {
 } from 'lucide-react';
 import Logo from '@/components/logo';
 import { Button } from '@/components/ui/button';
-import { getHotelById } from '@/lib/dummy-data';
+import { useAuth, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+import { signOut } from 'firebase/auth';
 
-export async function generateMetadata({ params }: { params: { hotelId: string } }): Promise<Metadata> {
-  const hotel = getHotelById(params.hotelId);
-  const hotelName = hotel?.name || 'Hotel';
-  return {
-    title: `${hotelName} Admin | MenuHub`,
-    description: `Admin dashboard for ${hotelName}`,
-  };
-}
+type Hotel = {
+  name: string;
+  logoUrl: string;
+};
+
+// This can't be a dynamic metadata function anymore as it needs client hooks
+// export async function generateMetadata({ params }: { params: { hotelId: string } }): Promise<Metadata> {
+//   const hotel = getHotelById(params.hotelId);
+//   const hotelName = hotel?.name || 'Hotel';
+//   return {
+//     title: `${hotelName} Admin | MenuHub`,
+//     description: `Admin dashboard for ${hotelName}`,
+//   };
+// }
 
 export default function HotelAdminLayout({
   children,
@@ -50,7 +61,27 @@ export default function HotelAdminLayout({
   children: React.ReactNode;
   params: { hotelId: string };
 }) {
-  const hotel = getHotelById(params.hotelId);
+  const router = useRouter();
+  const auth = useAuth();
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
+
+  const hotelRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return doc(firestore, "hotels", params.hotelId);
+  }, [firestore, params.hotelId]);
+  const { data: hotel } = useDoc<Hotel>(hotelRef);
+  
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isUserLoading, router]);
+
+
+  const handleLogout = () => {
+    signOut(auth);
+  };
 
   const menuItems = [
     { href: `/hoteladmin/${params.hotelId}/dashboard`, icon: BellRing, label: "Live Orders" },
@@ -58,6 +89,10 @@ export default function HotelAdminLayout({
     { href: `/hoteladmin/${params.hotelId}/dashboard/tables`, icon: QrCode, label: "Tables" },
     { href: `/hoteladmin/${params.hotelId}/dashboard/analytics`, icon: BarChart3, label: "Analytics" },
   ];
+
+  if (isUserLoading || !user) {
+    return <div>Loading...</div>
+  }
 
   return (
     <SidebarProvider>
@@ -104,21 +139,21 @@ export default function HotelAdminLayout({
                   <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                     <Avatar className="h-10 w-10">
                       <AvatarImage src={hotel?.logoUrl} alt={hotel?.name} />
-                      <AvatarFallback>{hotel?.name.charAt(0)}</AvatarFallback>
+                      <AvatarFallback>{hotel?.name?.charAt(0)}</AvatarFallback>
                     </Avatar>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="w-56" align="end" forceMount>
                   <DropdownMenuLabel className="font-normal">
                     <div className="flex flex-col space-y-1">
-                      <p className="text-sm font-medium leading-none">Jane Doe</p>
+                      <p className="text-sm font-medium leading-none">{user?.displayName || "Admin"}</p>
                       <p className="text-xs leading-none text-muted-foreground">
-                        manager@theemerald.com
+                        {user?.email}
                       </p>
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleLogout}>
                     <LogOut className="mr-2 h-4 w-4" />
                     <span>Log out</span>
                   </DropdownMenuItem>

@@ -1,3 +1,4 @@
+'use client';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, UtensilsCrossed, ShieldCheck, ConciergeBell } from 'lucide-react';
@@ -6,9 +7,25 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import Logo from '@/components/logo';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { useCollection, useMemoFirebase } from '@/firebase';
+import { collection, limit, query } from 'firebase/firestore';
+import { useFirestore } from '@/firebase/provider';
+
+type Hotel = {
+  id: string;
+};
 
 export default function Home() {
   const heroImage = PlaceHolderImages.find(p => p.id === 'hero-background');
+  const firestore = useFirestore();
+
+  const hotelsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'hotels'), limit(1));
+  }, [firestore]);
+
+  const { data: hotels, isLoading } = useCollection<Hotel>(hotelsQuery);
+  const demoHotelId = hotels?.[0]?.id;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -16,10 +33,10 @@ export default function Home() {
         <Logo />
         <nav className="flex items-center gap-4">
           <Button variant="ghost" asChild>
-            <Link href="/superadmin/dashboard">Superadmin</Link>
+            <Link href="/login?role=superadmin">Superadmin</Link>
           </Button>
           <Button asChild>
-            <Link href="/hoteladmin/clxysiotj000014m958ilqavj/dashboard">Hotel Admin Demo</Link>
+            <Link href="/login?role=hoteladmin">Hotel Admin Login</Link>
           </Button>
         </nav>
       </header>
@@ -46,12 +63,14 @@ export default function Home() {
                 A seamless, modern, and elegant food ordering system for restaurants and hotels.
               </p>
               <div className="mt-10 flex items-center justify-center gap-x-6">
-                <Button size="lg" asChild>
-                  <Link href="/menu?hotelId=clxysiotj000014m958ilqavj&tableId=1">
-                    View Demo Menu
-                    <ArrowRight className="ml-2 h-5 w-5" />
-                  </Link>
-                </Button>
+                {!isLoading && demoHotelId && (
+                  <Button size="lg" asChild>
+                    <Link href={`/menu?hotelId=${demoHotelId}&tableId=1`}>
+                      View Demo Menu
+                      <ArrowRight className="ml-2 h-5 w-5" />
+                    </Link>
+                  </Button>
+                )}
               </div>
             </div>
           </div>

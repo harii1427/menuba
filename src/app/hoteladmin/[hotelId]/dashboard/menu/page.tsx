@@ -1,8 +1,9 @@
+'use client';
+
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DUMMY_MENU_ITEMS, MenuItem } from "@/lib/dummy-data";
 import { PlusCircle, MoreVertical } from "lucide-react";
 import {
   DropdownMenu,
@@ -10,9 +11,23 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Badge } from "@/components/ui/badge";
+import { useCollection, useMemoFirebase } from "@/firebase";
+import { collection, query } from "firebase/firestore";
+import { useFirestore } from "@/firebase/provider";
 
-const MenuItemCard = ({ item }: { item: MenuItem }) => (
+type FoodItem = {
+  id: string;
+  name:string;
+  description: string;
+  price: number;
+  category: 'Starters' | 'Mains' | 'Desserts' | 'Beverages';
+  imageUrl: string;
+  imageHint: string;
+  videoUrl?: string;
+  hotelId: string;
+};
+
+const MenuItemCard = ({ item }: { item: FoodItem }) => (
   <Card className="overflow-hidden">
     <CardHeader className="p-0">
       <Image src={item.imageUrl} alt={item.name} width={400} height={300} className="w-full h-48 object-cover" data-ai-hint={item.imageHint} />
@@ -42,8 +57,14 @@ const MenuItemCard = ({ item }: { item: MenuItem }) => (
 );
 
 export default function MenuManagementPage({ params }: { params: { hotelId: string } }) {
-  const menuItems = DUMMY_MENU_ITEMS.filter(item => item.hotelId === params.hotelId);
-
+  const firestore = useFirestore();
+  const foodItemsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'hotels', params.hotelId, 'food_items'));
+  }, [firestore, params.hotelId]);
+  
+  const { data: menuItems, isLoading } = useCollection<FoodItem>(foodItemsQuery);
+  
   const categories = ['Starters', 'Mains', 'Desserts', 'Beverages'];
   
   return (
@@ -60,7 +81,8 @@ export default function MenuManagementPage({ params }: { params: { hotelId: stri
             <TabsTrigger key={category} value={category}>{category}</TabsTrigger>
           ))}
         </TabsList>
-        {categories.map(category => (
+        {isLoading && <p>Loading menu...</p>}
+        {!isLoading && menuItems && categories.map(category => (
           <TabsContent key={category} value={category}>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mt-6">
               {menuItems

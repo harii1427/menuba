@@ -1,18 +1,42 @@
+'use client';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { DUMMY_ORDERS, getMenuByHotelId } from "@/lib/dummy-data";
-import type { Order, MenuItem } from "@/lib/dummy-data";
 import { Clock, ChefHat, CheckCircle2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useCollection, useMemoFirebase } from "@/firebase";
+import { useFirestore } from "@/firebase/provider";
+import { collection, query, where } from "firebase/firestore";
 
-const OrderCard = ({ order, menuItems }: { order: Order; menuItems: MenuItem[] }) => {
-  const getMenuItem = (id: string) => menuItems.find(item => item.id === id);
+type OrderItem = {
+  menuItemId: string;
+  quantity: number;
+};
+
+type Order = {
+  id: string;
+  tableId: string;
+  hotelId: string;
+  items: OrderItem[];
+  status: 'new' | 'preparing' | 'ready' | 'completed';
+  total: number;
+  createdAt: { seconds: number, nanoseconds: number };
+};
+
+type FoodItem = {
+    id: string;
+    name: string;
+};
+
+const OrderCard = ({ order, menuItems }: { order: Order; menuItems: FoodItem[] | null }) => {
+  const getMenuItem = (id: string) => menuItems?.find(item => item.id === id);
+  
+  const orderDate = new Date(order.createdAt.seconds * 1000);
 
   return (
     <Card className="mb-4">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-base font-bold">Table {order.tableId}</CardTitle>
         <span className="text-xs text-muted-foreground">
-          {order.createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          {orderDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
         </span>
       </CardHeader>
       <CardContent>
@@ -35,12 +59,12 @@ const OrderCard = ({ order, menuItems }: { order: Order; menuItems: MenuItem[] }
 };
 
 
-const OrderColumn = ({ title, icon, orders, menuItems }: { title: string; icon: React.ReactNode; orders: Order[]; menuItems: MenuItem[] }) => {
+const OrderColumn = ({ title, icon, orders, menuItems }: { title: string; icon: React.ReactNode; orders: Order[] | null; menuItems: FoodItem[] | null }) => {
   return (
     <div className="flex flex-col">
-      <h2 className="text-lg font-semibold flex items-center mb-4"><span className="mr-2">{icon}</span>{title} ({orders.length})</h2>
+      <h2 className="text-lg font-semibold flex items-center mb-4"><span className="mr-2">{icon}</span>{title} ({orders?.length || 0})</h2>
       <div className="bg-muted/50 rounded-lg p-4 h-full">
-        {orders.length > 0 ? (
+        {orders && orders.length > 0 ? (
           orders.map(order => <OrderCard key={order.id} order={order} menuItems={menuItems} />)
         ) : (
           <div className="flex items-center justify-center h-full text-muted-foreground">
@@ -54,10 +78,31 @@ const OrderColumn = ({ title, icon, orders, menuItems }: { title: string; icon: 
 
 
 export default function LiveOrdersPage({ params }: { params: { hotelId: string } }) {
-  const menuItems = getMenuByHotelId(params.hotelId);
-  const newOrders = DUMMY_ORDERS.filter(o => o.status === 'new' && o.hotelId === params.hotelId);
-  const preparingOrders = DUMMY_ORDERS.filter(o => o.status === 'preparing' && o.hotelId === params.hotelId);
-  const readyOrders = DUMMY_ORDERS.filter(o => o.status === 'ready' && o.hotelId === params.hotelId);
+  const firestore = useFirestore();
+
+  const menuItemsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'hotels', params.hotelId, 'food_items'));
+  }, [firestore, params.hotelId]);
+  const { data: menuItems } = useCollection<FoodItem>(menuItemsQuery);
+
+  const newOrdersQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'hotels', params.hotelId, 'orders'), where('status', '==', 'new'));
+  }, [firestore, params.hotelId]);
+  const { data: newOrders } = useCollection<Order>(newOrdersQuery);
+  
+  const preparingOrdersQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'hotels', params.hotelId, 'orders'), where('status', '==', 'preparing'));
+  }, [firestore, params.hotelId]);
+  const { data: preparingOrders } = useCollection<Order>(preparingOrdersQuery);
+
+  const readyOrdersQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'hotels', params.hotelId, 'orders'), where('status', '==', 'ready'));
+  }, [firestore, params.hotelId]);
+  const { data: readyOrders } = useCollection<Order>(readyOrdersQuery);
   
   return (
     <div className="space-y-6">

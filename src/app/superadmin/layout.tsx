@@ -1,3 +1,4 @@
+'use client'
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
@@ -31,11 +32,15 @@ import {
 } from 'lucide-react';
 import Logo from '@/components/logo';
 import { Button } from '@/components/ui/button';
+import { useAuth, useUser } from '@/firebase';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { signOut } from 'firebase/auth';
 
-export const metadata: Metadata = {
-  title: 'Superadmin | MenuHub',
-  description: 'Superadmin dashboard for MenuHub',
-};
+// export const metadata: Metadata = {
+//   title: 'Superadmin | MenuHub',
+//   description: 'Superadmin dashboard for MenuHub',
+// };
 
 const menuItems = [
     { href: "/superadmin/dashboard", icon: LayoutDashboard, label: "Dashboard" },
@@ -49,6 +54,24 @@ export default function SuperadminLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const router = useRouter();
+  const auth = useAuth();
+  const { user, isUserLoading } = useUser();
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login?role=superadmin');
+    }
+  }, [user, isUserLoading, router]);
+
+  const handleLogout = () => {
+    signOut(auth);
+  };
+
+  if (isUserLoading || !user) {
+    return <div>Loading...</div>
+  }
+
   return (
     <SidebarProvider>
       <div className="min-h-screen bg-background">
@@ -89,7 +112,7 @@ export default function SuperadminLayout({
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="relative h-8 w-8 rounded-full">
                     <Avatar className="h-9 w-9">
-                      <AvatarImage src="https://picsum.photos/seed/admin/100/100" alt="@superadmin" />
+                      <AvatarImage src={user.photoURL || "https://picsum.photos/seed/admin/100/100"} alt={user.displayName || "Super Admin"} />
                       <AvatarFallback>SA</AvatarFallback>
                     </Avatar>
                   </Button>
@@ -97,14 +120,14 @@ export default function SuperadminLayout({
                 <DropdownMenuContent className="w-56" align="end" forceMount>
                   <DropdownMenuLabel className="font-normal">
                     <div className="flex flex-col space-y-1">
-                      <p className="text-sm font-medium leading-none">Super Admin</p>
+                      <p className="text-sm font-medium leading-none">{user.displayName || 'Super Admin'}</p>
                       <p className="text-xs leading-none text-muted-foreground">
-                        admin@menuhub.com
+                        {user.email}
                       </p>
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleLogout}>
                     <LogOut className="mr-2 h-4 w-4" />
                     <span>Log out</span>
                   </DropdownMenuItem>
