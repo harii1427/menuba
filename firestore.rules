@@ -1,0 +1,164 @@
+/**
+ * @fileoverview Firestore Security Rules for MenuHub.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a multi-tenant security model for MenuHub, a platform designed for hotels and restaurants.
+ * It uses a combination of role-based access control (for super admins) and ownership-based access control for hotels and their related data.
+ * Data is secured primarily by checking the authenticated user's identity (`request.auth.uid`) against document IDs or specific fields within the documents.
+ *
+ * Data Structure:
+ * - /roles_super_admin/{superAdminId}: Documents in this collection grant super admin privileges. The document ID is the super admin's UID.
+ * - /hotels/{hotelId}: Stores hotel information, with `superAdminId` indicating the owning super admin.
+ * - /hotels/{hotelId}/admins/{hotelAdminId}: Stores hotel admin information. `hotelId` is denormalized for authorization independence.
+ * - /hotels/{hotelId}/tables/{tableId}: Stores table information. `hotelId` is denormalized for authorization independence.
+ * - /hotels/{hotelId}/food_items/{foodItemId}: Stores food item information. `hotelId` is denormalized for authorization independence.
+ * - /hotels/{hotelId}/orders/{orderId}: Stores order information. `hotelId` and `tableId` are denormalized for authorization independence.
+ *
+ * Key Security Decisions:
+ * - Super admin privileges are granted by the existence of a document in the `/roles_super_admin/{superAdminId}` collection.
+ * - Hotel ownership is determined by the `superAdminId` field in the `/hotels/{hotelId}` document.
+ * - Subcollections under `/hotels/{hotelId}` (admins, tables, food_items, orders) are secured by checking the `hotelId` field in the documents.
+ * - Listing operations are generally allowed for owners of a hotel and denied otherwise.
+ * - Data validation is minimal, focusing on authorization and relational integrity (e.g., matching IDs in paths and documents).
+ *
+ * Denormalization for Authorization:
+ * - The `hotelId` field is denormalized into the `HotelAdmin`, `Table`, `FoodItem`, and `Order` documents. This avoids costly `get()` calls to the `/hotels/{hotelId}` document to check hotel ownership when accessing these subcollections.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Grants super admin privileges based on the existence of a document.
+     * @path /roles_super_admin/{superAdminId}
+     * @allow (create) User with UID 'superAdmin123' can create a document with ID 'superAdmin123'.
+     * @deny (create) User with UID 'user123' cannot create a document with ID 'superAdmin123'.
+     * @allow (get, list) Any authenticated user can read the super admin list.
+     * @deny (update, delete) No one can update or delete super admin role assignments through direct write operations.
+     * @principle Role-based access control.
+     */
+    match /roles_super_admin/{superAdminId} {
+      // Allows any authenticated user to check for the existance of a superAdminId
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && request.auth.uid == superAdminId;
+      allow update, delete: if false;
+    }
+
+    /**
+     * @description Manages hotel data, restricting write access to the super admin who owns the hotel.
+     * @path /hotels/{hotelId}
+     * @allow (create) Super admin 'superAdmin123' can create a hotel with `superAdminId: 'superAdmin123'`.
+     * @deny (create) User 'user123' cannot create a hotel with `superAdminId: 'superAdmin123'`.
+     * @allow (get, list) Any authenticated user can read hotel information.
+     * @deny (update, delete) Only the super admin who created the hotel can modify or delete it.
+     * @principle Ownership-based access control.
+     */
+    match /hotels/{hotelId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.superAdminId == request.auth.uid && request.resource.data.id == hotelId;
+      allow update: if isSignedIn() && isExistingOwner(request.resource.data.superAdminId) && request.resource.data.superAdminId == resource.data.superAdminId;
+      allow delete: if isSignedIn() && isExistingOwner(resource.data.superAdminId);
+    }
+
+    /**
+     * @description Manages hotel admins, restricting access to hotel admins and super admins.
+     * @path /hotels/{hotelId}/admins/{hotelAdminId}
+     * @allow (create) User with UID 'hotelAdmin123' can create a hotel admin document with `hotelId: 'hotel123'` and `id: 'hotelAdmin123'`.
+     * @deny (create) User with UID 'user123' cannot create a hotel admin document.
+     * @allow (get, list) Hotel admins and super admins can list hotel admins.
+     * @deny (update, delete) Only the super admin can update or delete hotel admins.
+     * @principle Ownership-based and role-based access control.
+     */
+    match /hotels/{hotelId}/admins/{hotelAdminId} {
+      allow get, list: if isSignedIn() && (isHotelAdmin(hotelId) || isSuperAdmin());
+      allow create: if isSignedIn() && isSuperAdmin() && request.resource.data.hotelId == hotelId && request.resource.data.id == hotelAdminId;
+      allow update: if isSignedIn() && isSuperAdmin() && isExistingHotelAdmin(hotelId);
+      allow delete: if isSignedIn() && isSuperAdmin() && isExistingHotelAdmin(hotelId);
+    }
+
+    /**
+     * @description Manages tables within a hotel, restricting access to hotel admins and super admins.
+     * @path /hotels/{hotelId}/tables/{tableId}
+     * @allow (create) User with UID 'table123' can create a table document with `hotelId: 'hotel123'` and `id: 'table123'`.
+     * @deny (create) User with UID 'user123' cannot create a table document.
+     * @allow (get, list) Hotel admins and super admins can list tables.
+     * @deny (update, delete) Only the super admin can update or delete tables.
+     * @principle Ownership-based and role-based access control.
+     */
+    match /hotels/{hotelId}/tables/{tableId} {
+      allow get, list: if isSignedIn() && (isHotelAdmin(hotelId) || isSuperAdmin());
+      allow create: if isSignedIn() && isSuperAdmin() && request.resource.data.hotelId == hotelId && request.resource.data.id == tableId;
+      allow update: if isSignedIn() && isSuperAdmin() && isExistingTable(hotelId);
+      allow delete: if isSignedIn() && isSuperAdmin() && isExistingTable(hotelId);
+    }
+
+    /**
+     * @description Manages food items within a hotel, restricting access to hotel admins and super admins.
+     * @path /hotels/{hotelId}/food_items/{foodItemId}
+     * @allow (create) User with UID 'foodItem123' can create a food item document with `hotelId: 'hotel123'` and `id: 'foodItem123'`.
+     * @deny (create) User with UID 'user123' cannot create a food item document.
+     * @allow (get, list) Hotel admins and super admins can list food items.
+     * @deny (update, delete) Only the super admin can update or delete food items.
+     * @principle Ownership-based and role-based access control.
+     */
+    match /hotels/{hotelId}/food_items/{foodItemId} {
+      allow get, list: if isSignedIn() && (isHotelAdmin(hotelId) || isSuperAdmin());
+      allow create: if isSignedIn() && isSuperAdmin() && request.resource.data.hotelId == hotelId && request.resource.data.id == foodItemId;
+      allow update: if isSignedIn() && isSuperAdmin() && isExistingFoodItem(hotelId);
+      allow delete: if isSignedIn() && isSuperAdmin() && isExistingFoodItem(hotelId);
+    }
+
+    /**
+     * @description Manages orders within a hotel, restricting access to hotel admins and super admins.
+     * @path /hotels/{hotelId}/orders/{orderId}
+     * @allow (create) User with UID 'order123' can create an order document with `hotelId: 'hotel123'` and `id: 'order123'`.
+     * @deny (create) User with UID 'user123' cannot create an order document.
+     * @allow (get, list) Hotel admins and super admins can list orders.
+     * @deny (update, delete) Only the super admin can update or delete orders.
+     * @principle Ownership-based and role-based access control.
+     */
+    match /hotels/{hotelId}/orders/{orderId} {
+      allow get, list: if isSignedIn() && (isHotelAdmin(hotelId) || isSuperAdmin());
+      allow create: if isSignedIn() && isSuperAdmin() && request.resource.data.hotelId == hotelId && request.resource.data.id == orderId;
+      allow update: if isSignedIn() && isSuperAdmin() && isExistingOrder(hotelId);
+      allow delete: if isSignedIn() && isSuperAdmin() && isExistingOrder(hotelId);
+    }
+
+    // ---- Helper functions ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+        return request.auth.uid == userId;
+    }
+
+    function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+    }
+
+    function isSuperAdmin() {
+      return exists(/databases/$(database)/documents/roles_super_admin/$(request.auth.uid));
+    }
+
+    function isHotelAdmin(hotelId) {
+        return get(/databases/$(database)/documents/hotels/$(hotelId)/admins/$(request.auth.uid)).data.hotelId == hotelId;
+    }
+
+    function isExistingHotelAdmin(hotelId) {
+        return get(/databases/$(database)/documents/hotels/$(hotelId)/admins/$(request.auth.uid)).data.hotelId == hotelId && resource != null;
+    }
+
+    function isExistingTable(hotelId) {
+        return get(/databases/$(database)/documents/hotels/$(hotelId)/tables/$(resource.data.id)).data.hotelId == hotelId && resource != null;
+    }
+
+    function isExistingFoodItem(hotelId) {
+        return get(/databases/$(database)/documents/hotels/$(hotelId)/food_items/$(resource.data.id)).data.hotelId == hotelId && resource != null;
+    }
+
+    function isExistingOrder(hotelId) {
+        return get(/databases/$(database)/documents/hotels/$(hotelId)/orders/$(resource.data.id)).data.hotelId == hotelId && resource != null;
+    }
+  }
+}

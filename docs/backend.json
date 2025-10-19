@@ -1,0 +1,347 @@
+{
+  "entities": {
+    "SuperAdmin": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SuperAdmin",
+      "type": "object",
+      "description": "Represents the super administrator of the MenuHub platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SuperAdmin entity."
+        },
+        "username": {
+          "type": "string",
+          "description": "Username of the super admin."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the super admin.",
+          "format": "email"
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "email"
+      ]
+    },
+    "Hotel": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Hotel",
+      "type": "object",
+      "description": "Represents a hotel within the MenuHub platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Hotel entity."
+        },
+        "superAdminId": {
+          "type": "string",
+          "description": "Reference to SuperAdmin. (Relationship: SuperAdmin 1:N Hotel)"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the hotel."
+        },
+        "location": {
+          "type": "string",
+          "description": "Location of the hotel."
+        },
+        "contactInfo": {
+          "type": "string",
+          "description": "Contact information for the hotel."
+        },
+        "logoUrl": {
+          "type": "string",
+          "description": "URL of the hotel's logo.",
+          "format": "uri"
+        },
+        "subscriptionPlan": {
+          "type": "string",
+          "description": "The subscription plan of the hotel."
+        }
+      },
+      "required": [
+        "id",
+        "superAdminId",
+        "name",
+        "location",
+        "contactInfo"
+      ]
+    },
+    "HotelAdmin": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "HotelAdmin",
+      "type": "object",
+      "description": "Represents an administrator for a specific hotel.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the HotelAdmin entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to Hotel. (Relationship: Hotel 1:N HotelAdmin)"
+        },
+        "username": {
+          "type": "string",
+          "description": "Username of the hotel admin."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the hotel admin.",
+          "format": "email"
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "username",
+        "email"
+      ]
+    },
+    "Table": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Table",
+      "type": "object",
+      "description": "Represents a table in a hotel.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Table entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to Hotel. (Relationship: Hotel 1:N Table)"
+        },
+        "qrCode": {
+          "type": "string",
+          "description": "The generated QR code for the table. It should encode Hotel ID and Table ID.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "qrCode"
+      ]
+    },
+    "FoodItem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "FoodItem",
+      "type": "object",
+      "description": "Represents a food item on a menu.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the FoodItem entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to Hotel. (Relationship: Hotel 1:N FoodItem)"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the food item."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the food item."
+        },
+        "price": {
+          "type": "number",
+          "description": "Price of the food item."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL of the food item's image.",
+          "format": "uri"
+        },
+        "videoUrl": {
+          "type": "string",
+          "description": "URL of the food item's video (optional).",
+          "format": "uri"
+        },
+        "category": {
+          "type": "string",
+          "description": "Category of the food item (e.g., starters, mains, desserts)."
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "name",
+        "description",
+        "price",
+        "imageUrl",
+        "category"
+      ]
+    },
+    "Order": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Order",
+      "type": "object",
+      "description": "Represents an order placed by a customer.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Order entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to Hotel. (Relationship: Hotel 1:N Order)"
+        },
+        "tableId": {
+          "type": "string",
+          "description": "Reference to Table. (Relationship: Table 1:N Order)"
+        },
+        "orderDate": {
+          "type": "string",
+          "description": "The timestamp the order was created",
+          "format": "date-time"
+        },
+        "foodItemIds": {
+          "type": "array",
+          "description": "References to FoodItems. (Relationship: Order N:N FoodItem)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the order"
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "tableId",
+        "foodItemIds"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/roles_super_admin/{superAdminId}",
+        "definition": {
+          "entityName": "SuperAdmin",
+          "schema": {
+            "$ref": "#/backend/entities/SuperAdmin"
+          },
+          "description": "Collection to store SuperAdmin role assignments. Existence of a document with the superAdminId as the document ID grants super admin privileges. Uses existence over content.",
+          "params": [
+            {
+              "name": "superAdminId",
+              "description": "The UID of the super admin."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}",
+        "definition": {
+          "entityName": "Hotel",
+          "schema": {
+            "$ref": "#/backend/entities/Hotel"
+          },
+          "description": "Collection to store hotel information. The 'superAdminId' field indicates the owner.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique ID of the hotel."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/admins/{hotelAdminId}",
+        "definition": {
+          "entityName": "HotelAdmin",
+          "schema": {
+            "$ref": "#/backend/entities/HotelAdmin"
+          },
+          "description": "Subcollection to store hotel administrators. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique ID of the hotel."
+            },
+            {
+              "name": "hotelAdminId",
+              "description": "The unique ID of the hotel admin."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/tables/{tableId}",
+        "definition": {
+          "entityName": "Table",
+          "schema": {
+            "$ref": "#/backend/entities/Table"
+          },
+          "description": "Subcollection to store tables for a hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique ID of the hotel."
+            },
+            {
+              "name": "tableId",
+              "description": "The unique ID of the table."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/food_items/{foodItemId}",
+        "definition": {
+          "entityName": "FoodItem",
+          "schema": {
+            "$ref": "#/backend/entities/FoodItem"
+          },
+          "description": "Subcollection to store food items for a hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique ID of the hotel."
+            },
+            {
+              "name": "foodItemId",
+              "description": "The unique ID of the food item."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/orders/{orderId}",
+        "definition": {
+          "entityName": "Order",
+          "schema": {
+            "$ref": "#/backend/entities/Order"
+          },
+          "description": "Subcollection to store orders for a hotel. Includes denormalized 'hotelId' and 'tableId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique ID of the hotel."
+            },
+            {
+              "name": "orderId",
+              "description": "The unique ID of the order."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to support a multi-tenant SaaS platform (MenuHub) for hotels and restaurants. It prioritizes authorization independence, clarity, and scalability.  \n\nAuthorization Independence (Strategy A): The structure avoids `get()` calls in security rules by denormalizing authorization data.  For example, the `hotelId` is included in the `HotelAdmin`, `Table`, `FoodItem`, and `Order` documents. This allows us to secure access to these subcollections based on the `hotelId` in the document, without needing to fetch the parent Hotel document. This is crucial for atomic operations and simplifies security rule debugging.\n\nStructural Segregation (Strategy B): Each top-level collection stores data with a homogeneous security posture. For example, super admin data is stored separately from hotel data, allowing specific security rules for each.\n\nAccess Modeling (Strategy C): Uses path-based ownership for entities related to Hotels (e.g., `/hotels/{hotelId}/tables/{tableId}`). Super admin roles are managed via a separate collection `/roles_super_admin/{uid}`.\n\nQAPs:  The structure enables secure listing. For example, listing food items is done under the `/hotels/{hotelId}/food_items` collection. This allows rules to check if the user has access to the hotel (e.g., they are a hotel admin) and then allows listing of food items within that hotel. Similarly, orders are listed under each hotel's node, and their security can be based on membership or ownership within that hotel context.\n\nInvariants: The structure facilitates enforcing invariants such as ownership by using `hotelId` and `superAdminId` fields."
+  }
+}
