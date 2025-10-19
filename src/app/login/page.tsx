@@ -27,9 +27,9 @@ export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
+  const role = searchParams.get('role');
 
   useEffect(() => {
-    const role = searchParams.get('role');
     if (!isUserLoading && user) {
         if (role === 'superadmin') {
             router.push('/superadmin/dashboard');
@@ -39,7 +39,7 @@ export default function LoginPage() {
             router.push('/hoteladmin/clxysiotj000014m958ilqavj/dashboard');
         }
     }
-  }, [user, isUserLoading, router, searchParams]);
+  }, [user, isUserLoading, router, role]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,7 +59,6 @@ export default function LoginPage() {
     }
   };
   
-  const role = searchParams.get('role');
   const title = role === 'superadmin' ? 'Superadmin Login' : 'Hotel Admin Login';
   const description = role === 'superadmin' ? 'Enter your credentials to access the platform overview.' : 'Sign in to manage your hotel.';
 
@@ -102,7 +101,7 @@ export default function LoginPage() {
             </div>
           </CardContent>
           <CardFooter>
-            <Button type="submit" className="w-full" disabled={isLoading}>
+            <Button type="submit" className="w-full" disabled={isLoading || (!isUserLoading && !!user)}>
               {isLoading ? 'Signing In...' : 'Sign In'}
             </Button>
           </CardFooter>
