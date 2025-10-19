@@ -1,3 +1,46 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-background",
+      "description": "A beautiful and elegant restaurant interior.",
+      "imageUrl": "https://images.unsplash.com/photo-1667388969250-1c7220bf3f37?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxyZXN0YXVyYW50JTIwaW50ZXJpb3J8ZW58MHx8fHwxNzYwODM5NjkyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "restaurant interior"
+    },
+    {
+      "id": "hotel-logo-1",
+      "description": "Logo for The Grand Emerald hotel.",
+      "imageUrl": "https://images.unsplash.com/photo-1622387072848-e682fb6219ea?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxlbGVnYW50JTIwbG9nb3xlbnwwfHx8fDE3NjA3NTczMjF8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "elegant logo"
+    },
+    {
+      "id": "hotel-logo-2",
+      "description": "Logo for Seaside Resort.",
+      "imageUrl": "https://images.unsplash.com/photo-1635858370975-dcaab538ba41?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxiZWFjaCUyMGxvZ298ZW58MHx8fHwxNzYwODQ4ODEwfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "beach logo"
+    },
+    {
+      "id": "hotel-logo-3",
+      "description": "Logo for Mountain View Lodge.",
+      "imageUrl": "https://images.unsplash.com/photo-1571845398021-becaddc6265e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxtb3VudGFpbiUyMGxvZ298ZW58MHx8fHwxNzYwODQ4ODEwfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "mountain logo"
+    },
+    {
+      "id": "food-starter",
+      "description": "A delicious starter dish.",
+      "imageUrl": "https://images.unsplash.com/photo-1558649332-e896e6f71fb4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxhcHBldGl6ZXIlMjBmb29kfGVufDB8fHx8MTc2MDg0ODgxMHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "appetizer food"
+    },
+    {
+      "id": "food-main",
+      "description": "A hearty main course.",
+      "imageUrl": "https://images.unsplash.com/photo-1616114602131-ba24fc328173?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxtYWluJTIwY291cnNlfGVufDB8fHx8MTc2MDg0ODgxMHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "main course"
+    },
+    {
+      "id": "food-dessert",
+      "description": "A sweet dessert.",
+      "imageUrl": "https://images.unsplash.com/photo-1723301121031-93a3e841b805?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxkZXNzZXJ0JTIwc3dlZXR8ZW58MHx8fHwxNzYwNzYzNjk3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "dessert sweet"
+    }
+  ]
 }
